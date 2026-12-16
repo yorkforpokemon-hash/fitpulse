@@ -819,6 +819,27 @@
     .hero{height:196px !important;}
     .hero-quote{font-size:17px !important;letter-spacing:.32em !important;top:16px !important;white-space:normal !important;}
     .hero-quote::after{height:34px !important;margin-top:10px !important;}
+
+    .bottom-bar{position:sticky !important;bottom:0;left:auto;right:auto;z-index:40;
+      margin:18px -16px calc(-1 * (env(safe-area-inset-bottom,20px) + 150px));}
+    .floating-timer{position:sticky !important;bottom:96px;left:auto;right:auto;z-index:41;margin-top:14px;}
+
+    /* --- 重設列固定在畫面最下方 --- */
+    .bottom-bar{position:fixed !important;left:0;right:0;bottom:0;z-index:60;margin:0 !important;
+      transform:translateZ(0);-webkit-transform:translateZ(0);}
+    .floating-timer{position:fixed !important;left:16px;right:16px;
+      bottom:calc(env(safe-area-inset-bottom,14px) + 92px) !important;z-index:61;margin:0 !important;
+      transform:translateZ(0);-webkit-transform:translateZ(0);}
+
+    .wheel-wrap{display:flex;gap:10px;margin-top:14px;}
+    .wheel{flex:1;height:120px;overflow-y:auto;scroll-snap-type:y mandatory;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.04);
+      padding:40px 0;box-sizing:border-box;scrollbar-width:none;position:relative;}
+    .wheel::-webkit-scrollbar{display:none;}
+    .wheel-item{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;
+      font-size:15px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;}
+    .wheel-item.on{color:#fff;font-weight:900;font-size:16px;}
+    .wheel-label{font-size:12px;color:var(--text-muted);text-align:center;margin-top:4px;}
   </style>
 </head>
 <body>
@@ -846,7 +867,7 @@
   <div class="muscle-grid" id="muscleGrid"></div>
 
   <div class="history-box" onclick="openCalendar()">
-    <div class="history-title">本週訓練</div>
+    <div class="history-title">本日訓練</div>
     <div class="history-sub" id="historySub">換日歸零前會自動留下紀錄</div>
     <div class="history-bars" id="historyBars"></div>
     <div class="history-muscles" id="historyMuscles"></div><div class="history-more">點這裡看月曆 ›</div>
@@ -970,7 +991,13 @@
           { id: 'l1', name: '槓鈴深蹲', rest: 120, sets: 0 },
           { id: 'l2', name: '羅馬尼亞硬舉 (RDL)', rest: 120, sets: 0 },
           { id: 'l3', name: '腿推舉 (Leg Press)', rest: 90, sets: 0 },
-          { id: 'l4', name: '啞鈴保加利亞分腿蹲', rest: 90, sets: 0 }
+          { id: 'l4', name: '啞鈴保加利亞分腿蹲', rest: 90, sets: 0 },
+          { id: 'l5', name: '大腿伸張機 (Leg Extension)', rest: 60, sets: 0 },
+          { id: 'l6', name: '腿部內縮機 (Hip Adductor)', rest: 60, sets: 0 },
+          { id: 'l7', name: '大腿外展訓練機 (Hip Abductor)', rest: 60, sets: 0 },
+          { id: 'l8', name: '啞鈴跳躍', rest: 90, sets: 0 },
+          { id: 'l9', name: '跳箱', rest: 90, sets: 0 },
+          { id: 'l10', name: '坐姿小腿上提機 (Calf Press)', rest: 60, sets: 0 }
         ]
       },
       back: {
@@ -1101,6 +1128,65 @@
         } catch (_) {}
         if (merged.swim) merged.swim.exercises.forEach(ex => { ex.unit = '公尺'; ex.step = 25; });
         if (merged.ball) merged.ball.exercises.forEach(ex => { ex.unit = '小時'; ex.step = 0.5; });
+        try {
+          if (merged.legs && !localStorage.getItem('fitpulse_leg_ext_added_v1')) {
+            if (!merged.legs.exercises.some(ex => ex.name.includes('Leg Extension'))) {
+              merged.legs.exercises.push({ id: 'l5', name: '大腿伸張機 (Leg Extension)', rest: 60, sets: 0 },
+          { id: 'l6', name: '腿部內縮機 (Hip Adductor)', rest: 60, sets: 0 });
+            }
+            localStorage.setItem('fitpulse_leg_ext_added_v1', '1');
+          }
+          if (merged.legs && !localStorage.getItem('fitpulse_hip_add_added_v1')) {
+            if (!merged.legs.exercises.some(ex => ex.name.includes('Hip Adductor'))) {
+              merged.legs.exercises.push({ id: 'l6', name: '腿部內縮機 (Hip Adductor)', rest: 60, sets: 0 });
+            }
+            localStorage.setItem('fitpulse_hip_add_added_v1', '1');
+          }
+
+          if (merged.legs && !localStorage.getItem('fitpulse_hip_abd_added_v1')) {
+            if (!merged.legs.exercises.some(ex => ex.name.includes('Hip Abductor'))) {
+              merged.legs.exercises.push({ id: 'l7', name: '大腿外展訓練機 (Hip Abductor)', rest: 60, sets: 0 });
+            }
+            localStorage.setItem('fitpulse_hip_abd_added_v1', '1');
+          }
+          if (merged.legs && !localStorage.getItem('fitpulse_db_jump_added_v1')) {
+            if (!merged.legs.exercises.some(ex => ex.name.includes('啞鈴跳躍'))) {
+              merged.legs.exercises.push({ id: 'l8', name: '啞鈴跳躍', rest: 90, sets: 0 });
+            }
+            localStorage.setItem('fitpulse_db_jump_added_v1', '1');
+          }
+
+          if (merged.legs && !localStorage.getItem('fitpulse_box_jump_added_v1')) {
+            if (!merged.legs.exercises.some(ex => ex.name.includes('跳箱'))) {
+              merged.legs.exercises.push({ id: 'l9', name: '跳箱', rest: 90, sets: 0 });
+            }
+            localStorage.setItem('fitpulse_box_jump_added_v1', '1');
+          }
+
+          if (merged.legs && !localStorage.getItem('fitpulse_calf_added_v1')) {
+            if (!merged.legs.exercises.some(ex => ex.name.includes('Calf Press'))) {
+              merged.legs.exercises.push({ id: 'l10', name: '坐姿小腿上提機 (Calf Press)', rest: 60, sets: 0 });
+            }
+            localStorage.setItem('fitpulse_calf_added_v1', '1');
+          }
+
+          const WG_EQUIP={"legs": [["史密斯深蹲", 120], ["哈克深蹲機 (Hack Squat)", 90], ["臀推機 (Hip Thrust)", 90], ["坐姿腿後勾機 (Leg Curl)", 60], ["俯臥腿後勾機", 60], ["站姿小腿上提機", 60], ["槓鈴硬舉", 120], ["啞鈴弓步蹲", 90]], "back": [["引體向上", 90], ["輔助引體向上機", 75], ["槓鈴划船", 90], ["T槓划船", 90], ["機械划船機", 75], ["直臂下壓", 60], ["山羊挺身", 60], ["高位下拉機", 75]], "chest": [["機械胸推機 (Chest Press)", 75], ["上斜機械胸推", 75], ["雙槓撐體", 75], ["繩索夾胸", 60], ["啞鈴飛鳥", 60], ["下斜槓鈴臥推", 90]], "shoulders": [["機械肩推機 (Shoulder Press)", 75], ["反向蝴蝶機 (Rear Delt)", 60], ["繩索側平舉", 60], ["啞鈴前平舉", 60], ["槓鈴肩推", 90], ["機械側平舉機", 60]], "arms": [["機械二頭彎舉機", 60], ["牧師椅彎舉", 60], ["錘式彎舉", 60], ["繩索二頭彎舉", 60], ["機械三頭下壓機", 60], ["繩索過頭三頭伸展", 60], ["窄握槓鈴臥推", 75], ["啞鈴三頭後踢", 60]], "core": [["捲腹機 (Ab Crunch)", 60], ["繩索捲腹", 60], ["俄羅斯轉體", 60], ["戰繩", 60], ["TRX 懸吊訓練", 60], ["壺鈴擺盪", 60], ["腹部扭轉機", 60]]};
+          if (!localStorage.getItem('fitpulse_wg_xuefu_v1')) {
+            Object.keys(WG_EQUIP).forEach(k=>{
+              if(!merged[k]) return;
+              WG_EQUIP[k].forEach(([name,rest],idx)=>{
+                if(!merged[k].exercises.some(ex=>ex.name===name)){
+                  merged[k].exercises.push({id:'wg_'+k+'_'+idx,name,rest,sets:0});
+                }
+              });
+            });
+            if(!Object.values(merged).some(c=>c.name==='有氧')){
+              merged.cardio={name:'有氧',icon:'',cardClass:'card-back',desc:'跑步機・橢圓機・飛輪・划船機',restLabel:'組間 60 秒',
+                exercises:[['跑步機'],['橢圓機'],['飛輪'],['划船機'],['登階機'],['衝刺跑道']].map(([name],i)=>({id:'cardio'+i,name,rest:60,sets:0}))};
+            }
+            localStorage.setItem('fitpulse_wg_xuefu_v1','1');
+          }
+        } catch (_) {}
         return merged;
       } catch (_) {
         return JSON.parse(JSON.stringify(DEFAULT_DATA));
@@ -1209,10 +1295,10 @@
       const max=Math.max(1,...days.map(d=>d.total));
       bars.innerHTML=days.map(d=>`<div class="history-day"><div class="history-num">${d.total}</div><div class="history-bar" style="height:${Math.max(4,Math.round(d.total/max*56))}px"></div><div class="history-label">${d.label}</div></div>`).join('');
       const weekTotal=days.reduce((a,d)=>a+d.total,0);
-      document.getElementById('historySub').textContent=`本週共 ${weekTotal} 組`;
-      const detail=days.slice().reverse().filter(d=>Array.isArray(d.entry)?d.entry.length>0:d.total>0).map(d=>{
+      document.getElementById('historySub').textContent=`本日共 ${entryTotal(snapshotSets())} 組`;
+      const detail=days.filter(d=>d.label===['一','二','三','四','五','六','日'][(new Date().getDay()+6)%7]).filter(d=>Array.isArray(d.entry)?d.entry.length>0:d.total>0).map(d=>{
         const rows=entryRows(d.entry);
-        return `<div class="history-date">${d.label}${d.total>0?`（共 ${d.total} 組）`:''}</div>${rows}`;
+        return rows;
       }).join('');
       muscles.innerHTML=detail || '還沒有紀錄，今天練完第一組就會開始累積。';
     }
@@ -1273,7 +1359,101 @@
       const parts=key.split('-');
       document.getElementById('calDetail').innerHTML=
         `<div class="cal-detail-title">${parts[0]} 年 ${Number(parts[1])} 月 ${Number(parts[2])} 日${total>0?`（共 ${total} 組）`:''}</div>`+
-        (hasRecord?entryRows(entry):'<div style="color:var(--text-muted);font-size:14px;">這天沒有訓練紀錄。</div>');
+        (hasRecord?entryRows(entry):'<div style="color:var(--text-muted);font-size:14px;">這天沒有訓練紀錄。</div>')+
+        `<button onclick="editDay('${key}')" style="margin-top:14px;width:100%;padding:12px;border-radius:12px;border:1px solid rgba(244,63,94,.45);background:rgba(244,63,94,.12);color:#fda4af;font-size:15px;font-weight:900;">編輯當天項目</button>`;
+    }
+    function buildWheel(el, items, selectedIdx){
+      el.innerHTML=items.map((t,i)=>`<div class="wheel-item ${i===selectedIdx?'on':''}" data-i="${i}">${escapeHtml(t)}</div>`).join('');
+      el.dataset.selected=selectedIdx;
+      requestAnimationFrame(()=>{ el.scrollTop=selectedIdx*40; });
+      let timer=null;
+      el.onscroll=()=>{
+        clearTimeout(timer);
+        timer=setTimeout(()=>{
+          const idx=Math.max(0,Math.min(items.length-1,Math.round(el.scrollTop/40)));
+          el.dataset.selected=idx;
+          el.querySelectorAll('.wheel-item').forEach((n,i)=>n.classList.toggle('on',i===idx));
+          if(el.id==='wheelCat') refreshExerciseWheel();
+        },90);
+      };
+      el.querySelectorAll('.wheel-item').forEach(n=>{
+        n.onclick=()=>{el.scrollTop=Number(n.dataset.i)*40;};
+      });
+    }
+    function wheelCats(){ return Object.keys(appData).map(k=>appData[k].name); }
+    function refreshExerciseWheel(){
+      const catEl=document.getElementById('wheelCat');
+      const exEl=document.getElementById('wheelEx');
+      if(!catEl||!exEl) return;
+      const catName=wheelCats()[Number(catEl.dataset.selected||0)];
+      const cat=Object.values(appData).find(c=>c.name===catName);
+      buildWheel(exEl,(cat?cat.exercises:[]).map(e=>e.name),0);
+    }
+
+    function stepEditVal(i,dir){
+      const el=document.getElementById('editVal'+i);
+      const step=parseFloat(el.dataset.step)||1;
+      el.value=Math.max(0,(parseFloat(el.value)||0)+dir*step);
+    }
+    function editDay(key){
+      const entry=Array.isArray(dayEntry(key))?dayEntry(key).map(e=>({...e})):[];
+      const rows=entry.map((e,i)=>`
+        <div class="history-row" style="gap:8px;">
+          <span style="flex:1;">${escapeHtml(e.cat)}・${escapeHtml(e.name)}</span>
+          <button onclick="stepEditVal(${i},-1)" style="width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.07);color:var(--text);font-size:19px;font-weight:900;">−</button>
+          <input type="number" id="editVal${i}" value="${e.sets}" min="0" step="${e.unit==='小時'?0.5:e.unit==='公尺'?25:1}" data-step="${e.unit==='小時'?0.5:e.unit==='公尺'?25:1}" style="width:64px;padding:8px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);font-size:15px;text-align:center;">
+          <button onclick="stepEditVal(${i},1)" style="width:38px;height:38px;border-radius:10px;border:1px solid rgba(244,63,94,.5);background:rgba(244,63,94,.16);color:#fda4af;font-size:19px;font-weight:900;">+</button>
+          <span>${e.unit||'組'}</span>
+          <button onclick="document.getElementById('editVal${i}').value=0" style="background:rgba(244,63,94,.14);color:#fb7185;border:1px solid rgba(244,63,94,.4);border-radius:10px;padding:8px 10px;font-weight:800;">刪</button>
+        </div>`).join('');
+      document.getElementById('calDetail').innerHTML=
+        `<div class="cal-detail-title">編輯 ${key} 的項目</div>`+
+        (rows||'<div style="color:var(--text-muted);font-size:14px;">這天沒有項目，下面可以新增。</div>')+
+        `<div style="margin-top:16px;font-weight:900;">新增項目（滾輪選）</div>
+         <div class="wheel-wrap">
+           <div style="flex:1;"><div class="wheel" id="wheelCat"></div><div class="wheel-label">大範圍</div></div>
+           <div style="flex:1;"><div class="wheel" id="wheelEx"></div><div class="wheel-label">項目</div></div>
+           <div><input id="editNewVal" type="number" placeholder="組數" min="0" style="width:76px;height:120px;padding:10px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);text-align:center;font-size:17px;box-sizing:border-box;"><div class="wheel-label">數量</div></div>
+         </div>`+
+        `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">數量改成 0 或按刪，儲存後該項目就移除。</div>
+         <div class="cat-form-btns" style="margin-top:14px;">
+           <button type="button" class="cat-cancel" onclick="showDayDetail('${key}')">取消</button>
+           <button type="button" class="cat-confirm" onclick='saveDayEdit("${key}", ${JSON.stringify(entry)})'>儲存</button>
+         </div>`;
+      buildWheel(document.getElementById('wheelCat'), wheelCats(), 0);
+      refreshExerciseWheel();
+    }
+    function saveDayEdit(key, entry){
+      const next=[];
+      entry.forEach((e,i)=>{
+        const v=parseFloat(document.getElementById('editVal'+i).value)||0;
+        if(v>0) next.push({...e,sets:v});
+      });
+      const nc=wheelCats()[Number(document.getElementById('wheelCat').dataset.selected||0)]||'';
+      const catObj=Object.values(appData).find(c=>c.name===nc);
+      const exObj=catObj&&catObj.exercises[Number(document.getElementById('wheelEx').dataset.selected||0)];
+      const nn=exObj?exObj.name:'';
+      const nv=parseFloat(document.getElementById('editNewVal').value)||0;
+      if(nc&&nn&&nv>0){
+        const item={cat:nc,name:nn,sets:nv};
+        if(exObj&&exObj.unit) item.unit=exObj.unit;
+        const same=next.find(e=>e.cat===nc&&e.name===nn);
+        if(same) same.sets+=nv; else next.push(item);
+      }
+      if(key===normalizeDate(todayStr())){
+        Object.keys(appData).forEach(k=>{
+          appData[k].exercises.forEach(ex=>{
+            const m=next.find(e=>e.cat===appData[k].name&&e.name===ex.name);
+            ex.sets = m ? Math.round(m.sets/(ex.step||1)) : 0;
+          });
+        });
+        saveData(); renderGrid();
+      } else {
+        const h=loadHistory();
+        if(next.length) h[key]=next; else delete h[key];
+        try{localStorage.setItem(HISTORY_KEY,JSON.stringify(h));}catch(_){}
+      }
+      showDayDetail(key); renderHistory();
     }
     function showMonthSummary(){
       calSelectedKey=null; renderCalendar();
