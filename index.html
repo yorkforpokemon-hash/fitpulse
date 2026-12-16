@@ -1227,7 +1227,7 @@
         if (saved !== today) {
           if (saved) {
             recordHistory(saved);
-            Object.keys(appData).forEach(k => appData[k].exercises.forEach(ex => ex.sets = 0));
+            Object.keys(appData).forEach(k => appData[k].exercises.forEach(ex => { ex.sets = 0; ex.weights = []; }));
             saveData();
           }
           localStorage.setItem('fitpulse_date_v1', today);
@@ -1257,7 +1257,7 @@
       const snap=[];
       Object.keys(appData).forEach(k=>{
         appData[k].exercises.forEach(ex=>{
-          if((ex.sets||0)>0) snap.push(ex.unit ? {cat:appData[k].name,name:ex.name,sets:ex.sets*(ex.step||1),unit:ex.unit} : {cat:appData[k].name,name:ex.name,sets:ex.sets});
+          if((ex.sets||0)>0) snap.push(ex.unit ? {cat:appData[k].name,name:ex.name,sets:ex.sets*(ex.step||1),unit:ex.unit} : {cat:appData[k].name,name:ex.name,sets:ex.sets,weights:(ex.weights||[]).filter(w=>w)});
         });
       });
       return snap;
@@ -1312,7 +1312,7 @@
       list.forEach(e=>{ (groups[e.cat]=groups[e.cat]||[]).push(e); });
       return Object.entries(groups).map(([cat,items])=>
         `<div class="history-cat">• ${escapeHtml(cat)}</div>`+
-        items.map(e=>`<div class="history-row sub"><span>${escapeHtml(e.name)}</span><b>${e.sets} ${e.unit||'組'}</b></div>`).join('')
+        items.map(e=>`<div class="history-row sub"><span>${escapeHtml(e.name)}${e.weights&&e.weights.length?`<span style="color:#fda4af;font-size:12px;"> ${e.weights.map(w=>w+'kg').join(' / ')}</span>`:''}</span><b>${e.sets} ${e.unit||'組'}</b></div>`).join('')
       ).join('');
     }
     function entryRows(entry){
@@ -1869,9 +1869,39 @@
       if (!ex || (ex.sets || 0) <= 0) return;
 
       ex.sets -= 1;
+      if (Array.isArray(ex.weights)) ex.weights.pop();
       saveData();
       renderExerciseList();
       renderGrid();
+    }
+
+    let pendingWeightExId=null;
+    function stepWeight(d){
+      const el=document.getElementById('weightInput');
+      el.value=Math.max(0,(parseFloat(el.value)||0)+d);
+    }
+    function closeWeightSheet(){
+      pendingWeightExId=null;
+      document.getElementById('weightOverlay').style.display='none';
+    }
+    function confirmWeight(skip){
+      const exId=pendingWeightExId;
+      const w=skip?null:(parseFloat(document.getElementById('weightInput').value)||null);
+      closeWeightSheet();
+      if(exId) doSet(exId,w);
+    }
+    function doSet(exId,weight){
+      const ex=appData[currentCategoryKey].exercises.find(e=>e.id===exId);
+      if(!ex) return;
+      ex.sets=(ex.sets||0)+1;
+      ex.weights=Array.isArray(ex.weights)?ex.weights:[];
+      ex.weights.push(weight);
+      if(weight) ex.lastWeight=weight;
+      saveData();
+      const durationSec=getEffectiveRest(ex.rest);
+      timers[ex.id]={endTime:Date.now()+durationSec*1000,total:durationSec,name:ex.name};
+      saveTimers();
+      renderExerciseList(); renderGrid(); updateFloatingBar();
     }
 
     function handleSetOrStop(exId) {
@@ -1891,21 +1921,12 @@
 
       const ex = appData[currentCategoryKey].exercises.find(e => e.id === exId);
       if (!ex) return;
-
-      ex.sets = (ex.sets || 0) + 1;
-      saveData();
-
-      const durationSec = getEffectiveRest(ex.rest);
-      timers[ex.id] = {
-        endTime: Date.now() + durationSec * 1000,
-        total: durationSec,
-        name: ex.name
-      };
-      saveTimers();
-
-      renderExerciseList();
-      renderGrid();
-      updateFloatingBar();
+      if (ex.unit) { doSet(exId, null); return; }
+      pendingWeightExId = exId;
+      document.getElementById('weightTitle').textContent = ex.name + ' 第 ' + ((ex.sets||0)+1) + ' 組多重？';
+      document.getElementById('weightInput').value = ex.lastWeight || '';
+      document.getElementById('weightOverlay').style.display = 'flex';
+      setTimeout(()=>document.getElementById('weightInput').focus(), 60);
     }
 
     function getSoonestTimerId() {
@@ -2005,7 +2026,7 @@
       timers = {};
       saveTimers();
       Object.keys(appData).forEach(key => {
-        appData[key].exercises.forEach(ex => ex.sets = 0);
+        appData[key].exercises.forEach(ex => { ex.sets = 0; ex.weights = []; });
       });
       saveData();
       updateFloatingBar();
@@ -2038,5 +2059,24 @@
     renderGrid();
     updateFloatingBar();
   </script>
+
+    <div id="weightOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;align-items:flex-end;justify-content:center;">
+      <div style="background:#1d1116;border-top:1px solid rgba(244,63,94,.4);border-radius:22px 22px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom,16px) + 18px);width:100%;max-width:520px;box-sizing:border-box;">
+        <div id="weightTitle" style="font-size:19px;font-weight:900;margin-bottom:4px;">這組多重？</div>
+        <div style="color:var(--text-muted);font-size:13px;margin-bottom:16px;">輸入這組的重量，確認後開始休息計時</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button onclick="stepWeight(-2.5)" style="width:48px;flex-shrink:0;height:58px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.07);color:var(--text);font-size:22px;font-weight:900;">−</button>
+          <input id="weightInput" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0"
+            style="flex:1;min-width:0;height:58px;border-radius:14px;border:1px solid rgba(244,63,94,.5);background:rgba(255,255,255,.06);color:#fff;font-size:26px;font-weight:900;text-align:center;box-sizing:border-box;">
+          <span style="font-size:17px;font-weight:800;">kg</span>
+          <button onclick="stepWeight(2.5)" style="width:48px;flex-shrink:0;height:58px;border-radius:14px;border:1px solid rgba(244,63,94,.5);background:rgba(244,63,94,.16);color:#fda4af;font-size:22px;font-weight:900;">+</button>
+        </div>
+        <div class="cat-form-btns" style="margin-top:18px;">
+          <button type="button" class="cat-cancel" onclick="confirmWeight(true)">不填，直接計時</button>
+          <button type="button" class="cat-confirm" onclick="confirmWeight(false)">確認，開始休息</button>
+        </div>
+        <button onclick="closeWeightSheet()" style="width:100%;margin-top:10px;padding:10px;background:none;border:none;color:var(--text-muted);font-size:14px;">取消這一組</button>
+      </div>
+    </div>
 </body>
 </html>
