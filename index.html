@@ -1212,6 +1212,7 @@
     }
 
     let appData = loadData();
+
     let timers = loadTimers();
     let currentMode = 'hypertrophy';
     try { const m=localStorage.getItem('fitpulse_mode_v1'); if (m==='strength'||m==='failure') currentMode=m; } catch (_) {}
@@ -2056,7 +2057,20 @@
 
     checkDailyReset();
     setMode(currentMode);
-    renderGrid();
+    try {
+        if (!localStorage.getItem('fitpulse_move_1217_to_1216_v1')) {
+          const h = loadHistory();
+          if (h['2026-12-17'] && !h['2026-12-16']) {
+            h['2026-12-16'] = h['2026-12-17'];
+            delete h['2026-12-17'];
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+            Object.keys(appData).forEach(k => appData[k].exercises.forEach(ex => { ex.sets = 0; ex.weights = []; }));
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
+          }
+          localStorage.setItem('fitpulse_move_1217_to_1216_v1', '1');
+        }
+      } catch (_) {}
+      renderGrid();
     updateFloatingBar();
   </script>
 
