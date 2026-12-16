@@ -3121,6 +3121,22 @@
           localStorage.setItem('fitpulse_move_1217_to_1216_v2', '1');
         }
       } catch (_) {}
+
+      try {
+        if (!localStorage.getItem('fitpulse_restore_wed_1216_v1')) {
+          const h = loadHistory();
+          const key = '2026-12-16';
+          const entry = Array.isArray(h[key]) ? h[key] : [];
+          const add = [{"cat": "腿部", "name": "腿推舉 (Leg Press)", "sets": 3}, {"cat": "腿部", "name": "啞鈴保加利亞分腿蹲", "sets": 2}, {"cat": "腿部", "name": "大腿伸張機 (Leg Extension)", "sets": 3}, {"cat": "腿部", "name": "腿部內縮機 (Hip Adductor)", "sets": 2}, {"cat": "腿部", "name": "大腿外展訓練機 (Hip Abductor)", "sets": 2}, {"cat": "腿部", "name": "坐姿小腿上提機 (Calf Press)", "sets": 3}, {"cat": "腿部", "name": "小腿訓練機", "sets": 3}, {"cat": "游泳", "name": "自由式", "sets": 300, "unit": "公尺"}];
+          add.forEach(a => {
+            const same = entry.find(e => e.cat === a.cat && e.name === a.name);
+            if (!same) entry.push(a);
+          });
+          h[key] = entry;
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+          localStorage.setItem('fitpulse_restore_wed_1216_v1', '1');
+        }
+      } catch (_) {}
     checkDailyReset();
     setMode(currentMode);
     updateFloatingBar();
