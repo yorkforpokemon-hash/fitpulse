@@ -3088,7 +3088,13 @@
       if (!document.hidden) {
         tickTimers();
         if (checkDailyReset()) {
-          try {
+          renderGrid();
+          if (currentCategoryKey) renderExerciseList();
+        }
+      }
+    });
+
+    try {
         if (!localStorage.getItem('fitpulse_add_volleyball_1215_v1')) {
           const h = loadHistory();
           const key = '2026-12-15';
@@ -3101,13 +3107,7 @@
           localStorage.setItem('fitpulse_add_volleyball_1215_v1', '1');
         }
       } catch (_) {}
-      renderGrid();
-          if (currentCategoryKey) renderExerciseList();
-        }
-      }
-    });
-
-    checkDailyReset();
+      checkDailyReset();
     setMode(currentMode);
     updateFloatingBar();
   </script>
