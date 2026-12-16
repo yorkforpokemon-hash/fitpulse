@@ -3107,7 +3107,21 @@
           localStorage.setItem('fitpulse_add_volleyball_1215_v1', '1');
         }
       } catch (_) {}
-      checkDailyReset();
+  
+      try {
+        if (!localStorage.getItem('fitpulse_move_1217_to_1216_v2')) {
+          const h = loadHistory();
+          if (h['2026-12-17'] && !h['2026-12-16']) {
+            h['2026-12-16'] = h['2026-12-17'];
+            delete h['2026-12-17'];
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+            Object.keys(appData).forEach(k => appData[k].exercises.forEach(ex => { ex.sets = 0; ex.weights = []; }));
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
+          }
+          localStorage.setItem('fitpulse_move_1217_to_1216_v2', '1');
+        }
+      } catch (_) {}
+    checkDailyReset();
     setMode(currentMode);
     updateFloatingBar();
   </script>
