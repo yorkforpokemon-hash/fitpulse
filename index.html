@@ -1411,9 +1411,9 @@
         (rows||'<div style="color:var(--text-muted);font-size:14px;">這天沒有項目，下面可以新增。</div>')+
         `<div style="margin-top:16px;font-weight:900;">新增項目（滾輪選）</div>
          <div class="wheel-wrap">
-           <div style="flex:1;"><div class="wheel" id="wheelCat"></div><div class="wheel-label">大範圍</div></div>
-           <div style="flex:1;"><div class="wheel" id="wheelEx"></div><div class="wheel-label">項目</div></div>
-           <div><input id="editNewVal" type="number" placeholder="組數" min="0" style="width:76px;height:120px;padding:10px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);text-align:center;font-size:17px;box-sizing:border-box;"><div class="wheel-label">數量</div></div>
+           <div style="flex:1;min-width:0;"><div class="wheel" id="wheelCat"></div><div class="wheel-label">大範圍</div></div>
+           <div style="flex:1.4;min-width:0;"><div class="wheel" id="wheelEx"></div><div class="wheel-label">項目</div></div>
+           <div><input id="editNewVal" type="number" placeholder="組數" min="0" style="width:64px;height:120px;padding:10px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);text-align:center;font-size:17px;box-sizing:border-box;"><div class="wheel-label">數量</div></div>
          </div>`+
         `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">數量改成 0 或按刪，儲存後該項目就移除。</div>
          <div class="cat-form-btns" style="margin-top:14px;">
