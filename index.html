@@ -1819,8 +1819,9 @@
           }
           localStorage.setItem('fitpulse_wg_xuefu_v1', '1');
         }
-        if (!localStorage.getItem('fitpulse_wg_cardio_v2')) {
-          const cardioCat = Object.values(merged).find(c => c && c.name === '有氧' && Array.isArray(c.exercises));
+        if (!localStorage.getItem('fitpulse_wg_cardio_v3')) {
+          let cardioCat = Object.values(merged).find(c => c && c.name && c.name.includes('有氧') && Array.isArray(c.exercises));
+          if (!cardioCat) { merged.cardio = { name: '有氧', icon: '', cardClass: 'card-back', desc: '跑步機・橢圓機・飛輪・划船機', restLabel: '組間 60 秒', exercises: [] }; cardioCat = merged.cardio; }
           if (cardioCat) {
             ['跑步機', '橢圓機', '飛輪', '划船機', '登階機', '衝刺跑道'].forEach((name, i) => {
               if (!cardioCat.exercises.some(ex => ex.name === name)) {
@@ -1828,7 +1829,7 @@
               }
             });
           }
-          localStorage.setItem('fitpulse_wg_cardio_v2', '1');
+          localStorage.setItem('fitpulse_wg_cardio_v3', '1');
         }
       } catch (_) {}
 
