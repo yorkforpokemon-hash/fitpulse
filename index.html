@@ -1609,11 +1609,11 @@
   <div class="modal-overlay" id="weightOverlay" onclick="if(event.target.id==='weightOverlay')closeWeightSheet()">
     <form class="weight-sheet" onsubmit="confirmWeight(event, false)">
       <div id="weightTitle" class="weight-title">這組多重？</div>
-      <div class="weight-sub">輸入這組的重量，確認後開始休息計時</div>
+      <div class="weight-sub" id="weightSub">輸入這組的重量，確認後開始休息計時</div>
       <div class="weight-row">
         <button type="button" class="weight-step" onclick="stepWeight(-2.5)">−</button>
         <input id="weightInput" class="weight-input" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" />
-        <span style="font-size:16px;font-weight:800;">kg</span>
+        <span id="weightUnit" style="font-size:16px;font-weight:800;">kg</span>
         <button type="button" class="weight-step plus" onclick="stepWeight(2.5)">+</button>
       </div>
       <div class="cat-form-btns" style="margin-top:16px;">
@@ -1730,6 +1730,19 @@
           { id: 'sw3', name: '仰式', rest: 60, sets: 0, unit: '公尺', step: 25 },
           { id: 'sw4', name: '蝶式', rest: 60, sets: 0, unit: '公尺', step: 25 }
         ]
+      },
+      cardio: {
+        name: '有氧',
+        cardClass: 'card-back',
+        desc: '跑步機・橢圓機・飛輪・划船機',
+        exercises: [
+          { id: 'wg_cardio_0', name: '跑步機', rest: 60, sets: 0, unit: '分鐘', step: 1 },
+          { id: 'wg_cardio_1', name: '橢圓機', rest: 60, sets: 0, unit: '分鐘', step: 1 },
+          { id: 'wg_cardio_2', name: '飛輪', rest: 60, sets: 0, unit: '分鐘', step: 1 },
+          { id: 'wg_cardio_3', name: '划船機', rest: 60, sets: 0, unit: '分鐘', step: 1 },
+          { id: 'wg_cardio_4', name: '登階機', rest: 60, sets: 0, unit: '分鐘', step: 1 },
+          { id: 'wg_cardio_5', name: '衝刺跑道', rest: 60, sets: 0, unit: '分鐘', step: 1 }
+        ]
       }
     };
 
@@ -1771,14 +1784,31 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    function applyMigrations(merged) {
+    function applyMigrations(merged, parsed) {
+      let mutated = false;
+      let needCardioMigration = true;
+      try { needCardioMigration = localStorage.getItem('fitpulse_wg_cardio_v4') !== '2'; } catch (_) {}
+
+      // 若尚未完成持久化有氧遷移，先清掉舊版 deleted 清單裡可能殘留的 cardio
+      if (needCardioMigration) {
+        try {
+          const del = JSON.parse(localStorage.getItem(DELETED_CATS_KEY) || '[]');
+          if (Array.isArray(del) && del.includes('cardio')) {
+            localStorage.setItem(DELETED_CATS_KEY, JSON.stringify(del.filter(k => k !== 'cardio')));
+          }
+        } catch (_) {}
+      }
+
       try {
         const deleted = JSON.parse(localStorage.getItem(DELETED_CATS_KEY) || '[]');
-        deleted.forEach(k => delete merged[k]);
+        if (Array.isArray(deleted)) {
+          deleted.forEach(k => { delete merged[k]; });
+        }
       } catch (_) {}
 
       if (merged.swim) merged.swim.exercises.forEach(ex => { ex.unit = '公尺'; ex.step = 25; });
       if (merged.ball) merged.ball.exercises.forEach(ex => { ex.unit = '小時'; ex.step = 0.5; });
+      if (merged.cardio) merged.cardio.exercises.forEach(ex => { ex.unit = '分鐘'; ex.step = 1; });
 
       try {
         const legExtras = [
@@ -1793,6 +1823,7 @@
           if (merged.legs && !localStorage.getItem(flag)) {
             if (!merged.legs.exercises.some(ex => ex.name.includes(kw))) {
               merged.legs.exercises.push(item);
+              mutated = true;
             }
             localStorage.setItem(flag, '1');
           }
@@ -1804,44 +1835,57 @@
             WG_EQUIP[k].forEach(([name, rest], idx) => {
               if (!merged[k].exercises.some(ex => ex.name === name)) {
                 merged[k].exercises.push({ id: 'wg_' + k + '_' + idx, name, rest, sets: 0 });
+                mutated = true;
               }
             });
           });
-          const deleted = JSON.parse(localStorage.getItem(DELETED_CATS_KEY) || '[]');
-          if (!deleted.includes('cardio') && !Object.values(merged).some(c => c.name === '有氧')) {
+          localStorage.setItem('fitpulse_wg_xuefu_v1', '1');
+        }
+
+        if (needCardioMigration) {
+          let cardioCat = Object.values(merged).find(c => c && c.name && c.name.includes('有氧') && Array.isArray(c.exercises));
+          if (!cardioCat) {
             merged.cardio = {
               name: '有氧',
               cardClass: 'card-back',
               desc: '跑步機・橢圓機・飛輪・划船機',
-              exercises: ['跑步機', '橢圓機', '飛輪', '划船機', '登階機', '衝刺跑道']
-                .map((name, i) => ({ id: 'cardio' + i, name, rest: 60, sets: 0 }))
+              exercises: []
             };
+            cardioCat = merged.cardio;
+            mutated = true;
           }
-          localStorage.setItem('fitpulse_wg_xuefu_v1', '1');
-        }
-        if (!localStorage.getItem('fitpulse_wg_cardio_v3')) {
-          let cardioCat = Object.values(merged).find(c => c && c.name && c.name.includes('有氧') && Array.isArray(c.exercises));
-          if (!cardioCat) { merged.cardio = { name: '有氧', icon: '', cardClass: 'card-back', desc: '跑步機・橢圓機・飛輪・划船機', restLabel: '組間 60 秒', exercises: [] }; cardioCat = merged.cardio; }
-          if (cardioCat) {
-            ['跑步機', '橢圓機', '飛輪', '划船機', '登階機', '衝刺跑道'].forEach((name, i) => {
-              if (!cardioCat.exercises.some(ex => ex.name === name)) {
-                cardioCat.exercises.push({ id: 'wg_cardio_' + i, name, rest: 60, sets: 0 });
-              }
-            });
-          }
-          localStorage.setItem('fitpulse_wg_cardio_v3', '1');
+          ['跑步機', '橢圓機', '飛輪', '划船機', '登階機', '衝刺跑道'].forEach((name, i) => {
+            if (!cardioCat.exercises.some(ex => ex.name === name)) {
+              cardioCat.exercises.push({ id: 'wg_cardio_' + i, name, rest: 60, sets: 0 });
+              mutated = true;
+            }
+          });
         }
       } catch (_) {}
+
+      // 若本次從 DEFAULT_DATA 或遷移補入了舊資料沒有的分類／動作，直接寫回 STORAGE_KEY（不呼叫 saveData 以免在 checkDailyReset 前誤寫今日歷史）
+      if (!parsed || Object.keys(merged).some(k => !parsed[k])) {
+        mutated = true;
+      }
+      if (mutated || needCardioMigration) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          if (needCardioMigration) {
+            localStorage.setItem('fitpulse_wg_cardio_v4', '2');
+          }
+        } catch (_) {}
+      }
 
       return merged;
     }
 
     function loadData() {
       const merged = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      let parsed = null;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
+          parsed = JSON.parse(raw);
           Object.keys(merged).forEach(k => {
             if (parsed[k] && Array.isArray(parsed[k].exercises)) {
               merged[k].exercises = parsed[k].exercises;
@@ -1854,9 +1898,16 @@
               merged[k] = parsed[k];
             }
           });
+          // 若舊資料已有其他名稱含「有氧」的自訂分類且無 cardio 鍵，移除預設 cardio 以免出現兩個有氧分類
+          const hasCustomCardio = Object.keys(parsed).some(
+            k => k !== 'cardio' && parsed[k] && Array.isArray(parsed[k].exercises) && parsed[k].name && parsed[k].name.includes('有氧')
+          );
+          if (hasCustomCardio && !parsed.cardio) {
+            delete merged.cardio;
+          }
         }
       } catch (_) {}
-      return applyMigrations(merged);
+      return applyMigrations(merged, parsed);
     }
 
     function loadTimers() {
@@ -1892,6 +1943,7 @@
     let pendingResetTimeout = null;
     let pendingDeleteCatKey = null;
     let pendingWeightExId = null;
+    let pendingSheetMode = 'weight';
     let editingDayKey = null;
     let editingDayEntry = [];
     let audioCtx = null;
@@ -2539,7 +2591,8 @@
     /* === 重量輸入與計時 === */
     function stepWeight(d) {
       const el = document.getElementById('weightInput');
-      el.value = cleanNum(Math.max(0, (parseFloat(el.value) || 0) + d));
+      const delta = (pendingSheetMode === 'minutes' || pendingSheetMode === 'ball') ? Math.sign(d) * 5 : pendingSheetMode === 'meters' ? Math.sign(d) * 25 : d;
+      el.value = cleanNum(Math.max(0, (parseFloat(el.value) || 0) + delta));
     }
 
     function closeWeightSheet() {
@@ -2553,8 +2606,15 @@
       const exId = pendingWeightExId;
       const rawVal = parseFloat(document.getElementById('weightInput').value);
       const w = skip ? null : (Number.isFinite(rawVal) && rawVal > 0 ? cleanNum(rawVal) : null);
+      const mode = pendingSheetMode;
       closeWeightSheet();
-      if (exId) doSet(exId, w);
+      if (!exId) return;
+      if (mode === 'minutes' || mode === 'meters' || mode === 'ball') {
+        const mins = skip ? 0 : (Number.isFinite(rawVal) && rawVal > 0 ? cleanNum(rawVal) : 0);
+        doSetMinutes(exId, mins, mode);
+      } else {
+        doSet(exId, w);
+      }
     }
 
     function doSet(exId, weight) {
@@ -2582,6 +2642,23 @@
       updateFloatingBar();
     }
 
+    function doSetMinutes(exId, mins, mode) {
+      if (!currentCategoryKey || !appData[currentCategoryKey]) return;
+      const ex = appData[currentCategoryKey].exercises.find(e => e.id === exId);
+      if (!ex) return;
+      ex.sets = cleanNum((ex.sets || 0) + (mode === 'ball' ? mins / 60 / (ex.step || 1) : mins / (ex.step || 1)));
+      if (mins) { if (mode === 'meters') ex.lastMeters = mins; else if (mode === 'ball') ex.lastBallMinutes = mins; else ex.lastMinutes = mins; }
+      saveData();
+      if (mode !== 'ball') {
+        const durationSec = getEffectiveRest(ex.rest || 60);
+        timers[ex.id] = { endTime: Date.now() + durationSec * 1000, total: durationSec, name: ex.name };
+        saveTimers();
+      }
+      renderExerciseList();
+      renderGrid();
+      updateFloatingBar();
+    }
+
     function handleSetOrStop(exId) {
       if (!currentCategoryKey) return;
       const otherCooling = Object.entries(timers).some(([tid, tv]) => tid !== exId && tv.endTime > Date.now());
@@ -2599,10 +2676,26 @@
 
       const ex = appData[currentCategoryKey].exercises.find(e => e.id === exId);
       if (!ex) return;
+      if (ex.unit === '分鐘' || ex.unit === '公尺' || ex.unit === '小時') {
+        pendingWeightExId = exId;
+        pendingSheetMode = ex.unit === '公尺' ? 'meters' : ex.unit === '小時' ? 'ball' : 'minutes';
+        document.getElementById('weightTitle').textContent = ex.unit === '公尺' ? `${ex.name} 游幾公尺？` : `${ex.name} 做幾分鐘？`;
+        document.getElementById('weightSub').textContent = ex.unit === '公尺' ? '輸入這次的公尺數，確認後開始休息計時' : '輸入這次的分鐘數，確認後開始休息計時';
+        document.getElementById('weightUnit').textContent = ex.unit === '小時' ? '分鐘' : ex.unit;
+        const input = document.getElementById('weightInput');
+        input.value = (ex.unit === '公尺' ? ex.lastMeters : ex.unit === '小時' ? ex.lastBallMinutes : ex.lastMinutes) || '';
+        document.getElementById('weightOverlay').classList.add('open');
+        syncBodyModalState();
+        input.focus();
+        return;
+      }
       if (ex.unit) {
         doSet(exId, null);
         return;
       }
+      pendingSheetMode = 'weight';
+      document.getElementById('weightSub').textContent = '輸入這組的重量，確認後開始休息計時';
+      document.getElementById('weightUnit').textContent = 'kg';
 
       pendingWeightExId = exId;
       document.getElementById('weightTitle').textContent = `${ex.name} 第 ${Math.floor(ex.sets || 0) + 1} 組多重？`;
