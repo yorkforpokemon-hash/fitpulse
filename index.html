@@ -1819,6 +1819,17 @@
           }
           localStorage.setItem('fitpulse_wg_xuefu_v1', '1');
         }
+        if (!localStorage.getItem('fitpulse_wg_cardio_v2')) {
+          const cardioCat = Object.values(merged).find(c => c && c.name === '有氧' && Array.isArray(c.exercises));
+          if (cardioCat) {
+            ['跑步機', '橢圓機', '飛輪', '划船機', '登階機', '衝刺跑道'].forEach((name, i) => {
+              if (!cardioCat.exercises.some(ex => ex.name === name)) {
+                cardioCat.exercises.push({ id: 'wg_cardio_' + i, name, rest: 60, sets: 0 });
+              }
+            });
+          }
+          localStorage.setItem('fitpulse_wg_cardio_v2', '1');
+        }
       } catch (_) {}
 
       return merged;
